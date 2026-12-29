@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+dist/
+*.sqlite*
+__pycache__/
+*.log
+menu.png
+game.png
+garage.png
+phone-*.png
+.env
+.env.*
+crowd.dat
+victory.dat

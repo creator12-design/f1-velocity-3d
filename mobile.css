@@ -1,0 +1,67 @@
+.mobile button{touch-action:manipulation;min-height:44px}
+.mobile #menu,.mobile #studio{padding-bottom:env(safe-area-inset-bottom)}
+.mobile #menu{min-height:100dvh}
+.mobile #tower{display:none}
+.mobile #hud,.mobile #studio,#touch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch{position:fixed;inset:0;pointer-events:none;touch-action:none;--edge:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));--bottom:max(12px,env(safe-area-inset-bottom));--size:clamp(56px,10vw,82px)}
+#touch>div{position:absolute;display:flex;gap:8px}
+#touch button{touch-action:none;pointer-events:auto;background:#101625cd;border:1px solid #ffffff60;box-shadow:0 3px 12px #0004;border-radius:14px;font:bold 13px Arial;margin:0;padding:0;min-width:46px;height:44px;transition:none}
+#touch .drive{bottom:var(--bottom)}
+#touch .drive button{height:var(--size);width:var(--size)}
+#touch .left,#shift{left:var(--edge)}
+#touch .left button,#touch #shift button{font-size:22px}
+#touch .right,#touch .boosts{right:var(--edge)}
+#touch #shift,#touch .boosts{bottom:calc(var(--bottom) + var(--size) + 9px)}
+#touch .boosts button,#touch #shift button{width:var(--size);font-size:12px}
+#touch #shift button{font-size:24px}
+#touch [data-hold=KeyW]{background:#00845ee8}
+#touch [data-hold=KeyS]{background:#cb193ad9}
+#touch button.held,#touch button:active,#touch [aria-pressed=true]{background:white;color:#141722;transform:scale(.95)}
+#touch .race-tools{top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+.mobile #timing,.mobile #dash{padding:6px 9px;font-size:10px;line-height:1.35;border-width:3px}
+.mobile #hud b{font-size:20px}
+.mobile #timing{left:max(9px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+.mobile #map{top:6px;right:max(8px,env(safe-area-inset-right));width:min(23vw,142px)}
+.mobile #dash{bottom:max(10px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);white-space:nowrap;text-align:center}
+.mobile #lights{font-size:30px;top:29%}
+.mobile #selector{bottom:max(10px,env(safe-area-inset-bottom))}
+.mobile #panel{max-height:90dvh;padding:18px}
+.mobile #options{gap:10px}
+.mobile #options input[type=checkbox]{height:30px;width:30px}
+@media(orientation:portrait),(max-width:560px){
+ .mobile #dash{bottom:auto;top:calc(101px + env(safe-area-inset-top));left:9px;right:auto;transform:none;width:166px}
+ .mobile #touch .race-tools{top:calc(108px + env(safe-area-inset-top));right:9px;left:auto;transform:none;gap:4px}
+ .mobile #lights{top:32%}
+ .mobile #specs{top:15%;width:90%;display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px}
+ .mobile #specs h2,.mobile #specs p,.mobile #specs i{margin:0}
+ .mobile #specs h2{font-size:23px}
+ .mobile #specs b{font-size:21px}
+ .mobile #specs p:last-child{grid-column:1/-1}
+ .mobile #menu{padding:24px 5vw}
+ .mobile #choices button{min-height:49px}
+ .mobile #menu nav button{font-size:12px;padding:3px}
+ .mobile #title{font-size:35px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .mobile #menu{padding:10px max(22px,env(safe-area-inset-left))}
+ .mobile section{max-width:620px;margin:8px auto}
+ .mobile #choices{grid-template-columns:1fr 1fr;margin:8px 0;gap:6px}
+ .mobile #choices button{padding:8px 12px}
+ .mobile #choices strong{font-size:17px}
+ .mobile #choices small{font-size:9px}
+ .mobile #title{font-size:28px;margin:4px 0}
+ .mobile #specs{display:block;top:21%;width:30%;font-size:11px}
+ .mobile #specs h2{font-size:23px;margin:5px 0}
+ .mobile #specs b{font-size:19px}
+ .mobile #specs i{margin:4px 0 8px}
+ .mobile #specs p{margin:0 0 6px}
+ .mobile #specs p:last-child{display:none}
+ .mobile #touch{--size:clamp(52px,17vh,74px)}
+ .mobile #selector{width:300px}
+ .mobile #map{width:100px}
+}
+
+@media(max-width:340px){.mobile #touch .race-tools{top:194px}.mobile #touch{--size:51px}}
+#preview{color:white;text-decoration:none;font-weight:bold;background:#c61431;border-radius:6px;padding:11px 15px;text-align:center}
+#preview:hover{background:#ed193b}
+@media(orientation:landscape) and (min-width:561px){.mobile #dash{top:calc(98px + env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));right:auto;bottom:auto;transform:none;text-align:left}} @media(orientation:landscape) and (max-height:340px) and (min-width:561px){.mobile #dash{line-height:1.1;padding:3px 6px}.mobile #dash i{margin:2px 0}}

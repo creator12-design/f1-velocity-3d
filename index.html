@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>F1 Velocity 3D</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main id="menu">
+<header><strong>F1<span> VELOCITY</span> 3D</strong><a href="/preview.html" id="preview">Mobile Preview</a></header>
+<section>
+<div id="steps" class="eyebrow">/// &nbsp; RACE WEEKEND</div>
+<h1 id="title">Loading grid</h1>
+<div id="choices"></div>
+<form id="setup" hidden>
+<label>Session<select id="mode"><option>Quick Race</option><option>Time Trial</option><option>Championship</option><option>Practice</option></select></label>
+<label>Difficulty<select id="level"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option><option value="3">Professional</option></select></label>
+<label>Circuit<select id="track"></select></label>
+<label>Laps<select id="laps"><option>1</option><option selected>3</option><option>5</option></select></label>
+<label>Constructor<select id="team"><option value="#ed172e">Vortex Racing</option><option value="#00dcc4">Apex Works</option><option value="#ffac11">Solar GP</option></select></label>
+<label>Weather<select id="weather"><option>Clear</option><option>Storm</option></select></label>
+<label>Lighting<select id="light"><option>Twilight</option><option>Day</option><option>Night</option><option>Cycle</option></select></label>
+</form>
+<p id="progress"></p>
+<button id="back" hidden>← Back</button>
+<button id="start" disabled>Loading circuit…</button>
+<nav><button id="settings">Settings</button><button id="records">Leaderboard</button><button id="help">Controls</button></nav>
+</section></main>
+<aside id="studio" hidden><div id="drag"></div><div id="specs"></div>
+<button id="leave">← Back</button><label id="paint">Body colour<input type="color" id="color" value="#ed172e"></label>
+<div id="selector"><button id="prev" aria-label="Previous car">&larr;</button><button id="choose">Select car</button><button id="next" aria-label="Next car">&rarr;</button></div></aside>
+<dialog id="panel"><h2 id="heading"></h2><article id="content"></article>
+<form id="options" hidden>
+<label>Quality<select id="quality"><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+<label>Resolution<select id="scale"><option value=".6">60%</option><option value=".8" selected>80%</option><option value="1">100%</option><option value="1.25">125%</option></select></label>
+<label>Steering<input type="range" min=".5" max="1.5" step=".05" value="1" id="sensitivity"></label>
+<label>Engine<input type="range" id="engineVol" value="75"></label>
+<label>Crowd<input type="range" id="crowdVol" value="85"></label>
+<label>Music<input type="range" id="musicVol" value="65"></label>
+<label>Master<input type="range" id="volume" value="35"></label>
+<label>Manual gears<input type="checkbox" id="manual"></label>
+<label>Particles<input type="checkbox" id="particles" checked></label>
+<label>Adaptive quality<input type="checkbox" id="adaptive" checked></label></form>
+<button id="close">Back</button></dialog>
+<div id="hud" hidden><div id="timing"></div><div id="tower"></div><canvas id="map" width="220" height="180"></canvas><div id="dash"></div><div id="lights"></div></div>
+<div id="touch" hidden aria-label="Driving controls">
+ <div class="race-tools"><button data-action="Escape" aria-label="Pause">Ⅱ</button><button data-action="KeyC">CAM</button><button data-action="KeyP" aria-pressed="false">PIT</button></div>
+ <div class="drive left"><button data-hold="KeyA" aria-label="Steer left">◀</button><button data-hold="KeyD" aria-label="Steer right">▶</button></div>
+ <div class="drive right"><button data-hold="KeyS">BRAKE</button><button data-hold="KeyW">GAS</button></div>
+ <div class="boosts"><button data-hold="KeyE">DRS</button><button data-hold="Space">BOOST</button></div>
+ <div id="shift"><button data-action="KeyQ">−</button><button data-action="KeyX">+</button></div>
+</div>
+<div id="notice"></div>
+<script type="module" src="/main.js"></script></body></html>

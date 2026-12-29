@@ -1,0 +1,106 @@
+# F1 Velocity 3D
+
+A local single-player, open-wheel arcade racer for Windows. No sign-in or external service is required to drive. The installed production build uses local Three.js, Cannon-es, textures, geometry and audio.
+
+## Play from PowerShell
+
+Open http://127.0.0.1:5000 in a WebGL 2 browser if the server is already running. Otherwise run the following from PowerShell.
+
+```powershell
+Set-Location C:\Users\vikas\gane
+.\.venv\Scripts\python.exe app.py
+```
+
+Keep that window open. Press Ctrl+C to stop Flask. If the address is occupied, check the existing game tab before starting another copy. Use Edge or Chrome with graphics acceleration enabled.
+
+## Play on a phone
+
+Connect the Windows PC and phone to the same trusted private Wi-Fi network. From the game folder run the following in PowerShell.
+
+```powershell
+Set-Location C:\Users\vikas\gane
+.\.venv\Scripts\python.exe mobile.py
+```
+
+Open the printed http address ending in :5050 in your phone browser. Keep PowerShell open. If Windows asks, allow Python on private networks only. The phone runs the WebGL 2 game in the browser. It needs no app installation. Use landscape for more room and Low graphics for slower phones.
+
+Hold GAS or BRAKE with your right thumb and steer with the arrows on the left. Hold BOOST or DRS when available. Tap CAM to change camera, PIT for the limiter or II for the pause menu. Manual gears adds minus and plus buttons. Drag the garage car to rotate it. Switching apps pauses the race.
+
+This optional server shares scores, championship progress and settings with anyone who can reach it on the network. It has no authentication. Avoid public Wi-Fi and port forwarding. Press Ctrl+C when finished. If the address is wrong, use ipconfig to find your Wi-Fi IPv4 address and run `.\.venv\Scripts\python.exe mobile.py --ip 192.168.1.20` with your actual address. Guest networks may prevent devices from connecting to one another.
+
+For the mobile browser regression check, run `python mobile_test.py` with the desktop server on port 5000 and the project environment active.
+
+## Rebuild on Windows
+
+The workspace already contains a virtual environment and dist build. For a fresh checkout with Python 3.14 x64 installed, run these commands. Installation requires internet access. Node and npm are provided inside the environment by nodejs-wheel. No PowerShell execution policy change is needed.
+
+```powershell
+Set-Location C:\Users\vikas\gane
+python -m venv .venv
+$env:Path = "$PWD\.venv\Scripts;$env:Path"
+python -m pip install -r requirements.txt nodejs-wheel==24.19.0 playwright
+npm.exe ci
+python generate.py
+python model.py
+python stadium.py
+npm.exe run build
+python app.py
+```
+
+For live frontend edits leave Flask running, open a second terminal in this directory, set the same PATH and run `npm.exe run dev`. Open the URL printed by Vite. Its /api proxy points to Flask. Rebuild after changes to use the production URL again.
+
+## Race setup
+
+Choose a mode, browse the garage and click Select car. Each selection opens the next screen. Quick Race continues through circuit, difficulty, distance, weather and lighting. Solo modes skip opponent settings and race distance. Championship sets the circuit automatically. Back or Escape returns one step. On the review screen, select any choice to revisit it or press Start race.
+
+For the floodlit marina setting, select Quick Race, Harbour Sprint, Clear and Twilight. Press C to cycle to Director for automatic camera changes every four seconds.
+
+## Driving
+
+Click Start session and wait for the orbit shot and five lights to finish. Steering follows the road heading. Brake before tight turns, tap the inside steering key to counter outward drift, and avoid the edges. The HUD shows speed in km/h. Pit service restores fuel and tyres and repairs damage after 2.4 seconds. Enter the right shoulder by the garages between 65 and 195 metres after crossing the line at less than 83 km/h. Brake before entering. P engages a soft limiter.
+
+| Key | Action |
+| --- | --- |
+| W / up, S / down | Throttle, brake |
+| A / left, D / right | Steer |
+| Space / BOOST | Tap for a short burst or hold to accelerate without GAS. Twin exhaust flames appear during boost. Brake to cancel. Release and recharge after depletion. |
+| E | Hold for DRS on dry straights above 108 km/h with the brakes released |
+| X / Q | Upshift / downshift with manual gears enabled |
+| C | Cycle chase, cockpit, nose, rear, orbit, broadcast, side, stadium and Director cameras |
+| P | Toggle pit limiter |
+| Escape | Pause, resume or leave a session |
+| R | Restart |
+| F | Toggle fullscreen |
+
+Quick Race starts you behind ten opponents. Time Trial is one solo lap from a standing start. Practice has no lap limit and does not save a result. Championship records points over three circuits in order. Points per finish are 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 and 0. After completing the third round, finishing the next opening round starts a new points total. The leaderboard combines saved results on the chosen circuit and orders by fastest lap. Select Explore garage to inspect all 11 constructors. Drag horizontally to rotate the car, use the left and right arrows to browse and press Enter or Select car to use it. The cars share a monocoque with different sidepods, wings, trim and liveries. The displayed speed is the limiter setting. The three ratings are relative tuning values used by the simulation. Body colour overrides the main paint. Settings has separate engine, crowd, music and master controls.
+
+After starting Flask you may also double-click F1-Polygon-Circuit.html in the project folder. This shortcut opens the local game. It needs the server running.
+
+## Implementation
+
+- generate.py uses NumPy and Pillow for asphalt, carbon weave, circuit coordinates, mountain heights, suspension offsets and introduction camera samples. model.py generates a triangulated chassis with a native Python GLB writer when bpy is absent. Optionally run `blender --background --factory-startup --python model.py` before rebuilding to use Blender's exporter. Run that in a new Blender process because the script clears the scene.
+- circuit.js samples closed Catmull-Rom curves by distance. race.js advances Cannon bodies at 90 Hz in lateral and longitudinal track coordinates. view.js maps those bodies to 3D poses and builds wings, wheels, cockpit, track furniture, flags, lighting and weather. A procedural hull is available if the GLB fails.
+- main.js handles menus, keyboard events, HUD, session state and API calls. sound.js synthesizes engine and event effects with Web Audio. The original five-second victory cue is in public/victory.wav. Its matching generation data stays outside the public build.
+- stadium.py generates the spectator parts, grass, animation samples and stadium flyover. The renderer uses the JSON components with a GPU animation shader, instanced trees and seats. An optional Blender export is available with `blender --background --factory-startup --python stadium.py` in a fresh process. The separate fan.glb is for editing. It is not required for rendering.
+- public/crowd.wav is an original stadium loop. A Web Audio PannerNode tracks the nearest section of the main grandstand relative to the camera. Overtaking, the final lap and a win raise the gain. The audio companion file crowd.dat stays outside the build.
+- app.py serves dist and stores local records in velocity.sqlite. GET /api/state?track=Alpine%20Ring returns settings, stats, points and leaderboard. PUT /api/settings accepts a JSON object. POST /api/results accepts track, mode, rank, best, total and laps. Times are in seconds. Back up the database with Flask stopped. This is a trusted local client with no anti-cheat or remote accounts.
+
+## Checks
+
+Run from the project folder after building. The smoke test needs Flask active on port 5000 and Microsoft Edge installed. It captures menu.png, garage.png and game.png and intercepts settings writes.
+
+```powershell
+$env:Path = "$PWD\.venv\Scripts;$env:Path"
+node --test
+python test.py
+python smoke.py
+```
+
+The physics suite runs simulated races, input checks, pit service and lap timing. The API suite uses in-memory SQLite. The browser test checks all eleven garage choices, driving, the animated crowd shader, crowd playback and spatial positioning, eight camera modes, limiter display, pause and exit. Set $env:TEST_ULTRA="1" before running smoke.py for Ultra in storm weather.
+
+## Performance and limits
+
+Start with Medium at 80% resolution. Low reduces draw distance and rain count. High and Ultra enable dynamic shadow maps. Adaptive quality reduces resolution during slow frames. Under sustained load at minimum resolution it also turns off the wet-road mirror. Spectators switch to simpler geometry in distant seating sections. Distant rivals are hidden and static track geometry is batched by material. The FPS readout is a rolling measurement. A sustained 60 FPS on Intel hardware has not been benchmarked. An Ultra storm headless Edge capture showed 15 FPS during development. Headless results do not predict the speed of a specific laptop. Use Medium or Low if gameplay slows.
+
+Handling uses assisted steering, simplified aerodynamic grip, fuel, tyre and damage models. A damped spring approximates chassis heave and pitch. Individual wheel suspension and tyre contact patches are simplified. Cars on different laps do not physically interact. AI uses reactive lane and speed targets with simple pit thresholds. Pit service uses a marked shoulder. The environment and crowd are stylized geometry. Storm effects use surface gloss and particles. High and Ultra add bloom and speed-dependent radial blur. High and Ultra use a reduced-resolution planar reflection pass on wet roads. The introduction is rendered in real time. The celebration is rendered in real time. The stadium has a shared crowd recording. Thunder uses synthesized noise. The optional Blender export path has not been tested here. The runtime animates the chassis procedurally.
+
