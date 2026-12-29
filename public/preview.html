@@ -12,8 +12,8 @@ button:hover,a:hover,#drive{background:#db1938}
 iframe{display:block;border:none;transform-origin:0 0}
 p{margin:0;text-align:center;color:#d0d3df}
 </style>
-<nav><button id="drive">Drive now</button><button id="rotate">Rotate phone</button><button id="setup">Race setup</button><a href="/">Exit preview</a></nav>
-<div id="phone"><iframe title="Mobile racing game" src="/?mobile=1#drive"></iframe></div>
+<nav><button id="drive">Drive now</button><button id="rotate">Rotate phone</button><button id="setup">Race setup</button><a href="./">Exit preview</a></nav>
+<div id="phone"><iframe title="Mobile racing game" src="./?mobile=1#drive"></iframe></div>
 <p>Hold GAS with the mouse. Steer with A / D or the arrow keys.</p>
 <script>
 const frame=document.querySelector('iframe'),phone=document.querySelector('#phone')
@@ -30,8 +30,8 @@ function resize(){
 }
 document.querySelector('#rotate').onmousedown=e=>e.preventDefault()
 document.querySelector('#rotate').onclick=()=>{portrait=!portrait;resize()}
-document.querySelector('#drive').onclick=()=>frame.contentWindow.location.replace('/?mobile=1&run='+Date.now()+'#drive')
-document.querySelector('#setup').onclick=()=>frame.contentWindow.location.replace('/?mobile=1&setup='+Date.now())
+document.querySelector('#drive').onclick=()=>frame.contentWindow.location.replace('./?mobile=1&run='+Date.now()+'#drive')
+document.querySelector('#setup').onclick=()=>frame.contentWindow.location.replace('./?mobile=1&setup='+Date.now())
 frame.onload=()=>frame.focus()
 window.onresize=resize
 resize()

@@ -1,5 +1,9 @@
 # F1 Velocity 3D
 
+[Play online](https://creator12-design.github.io/f1-velocity-3d/) · [Mobile preview](https://creator12-design.github.io/f1-velocity-3d/preview.html)
+
+The online version saves settings, lap records and championship progress in this browser on this device. Clearing site data removes those records. The local Flask version uses SQLite. To reproduce the static build, run `npm.exe run build -- --mode pages --base ./ --outDir dist-pages`. The live site is published separately from the gh-pages branch.
+
 A local single-player, open-wheel arcade racer for Windows. No sign-in or external service is required to drive. The installed production build uses local Three.js, Cannon-es, textures, geometry and audio.
 
 ## Play from PowerShell

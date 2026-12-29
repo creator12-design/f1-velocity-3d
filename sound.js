@@ -8,7 +8,7 @@ export function startAudio(volume,level){
  crowd=ctx.createGain();crowd.gain.value=0
  pan=ctx.createPanner();pan.distanceModel='inverse';pan.refDistance=16;pan.rolloffFactor=1.2
  pan.connect(crowd).connect(master)
- fetch('/crowd.wav').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(buffer=>{
+ fetch('./crowd.wav').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(buffer=>{
    const src=ctx.createBufferSource();src.buffer=buffer;src.loop=true;src.connect(pan);src.start()
  }).catch(console.error)
  motor=ctx.createOscillator();motor.type='sawtooth'

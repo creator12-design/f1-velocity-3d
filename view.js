@@ -19,7 +19,7 @@ const mat=(color,metalness=0,roughness=.65)=>new T.MeshStandardMaterial({color,m
 const black=mat(0x111217),white=mat(0xffffff),red=mat(0xf52537),carbon=mat(0xffffff)
 const loader=new T.TextureLoader()
 function texture(file,n,m){
- let t=loader.load('/'+file+'.png');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(n,m);t.colorSpace=T.SRGBColorSpace;return t
+ let t=loader.load('./'+file+'.png');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(n,m);t.colorSpace=T.SRGBColorSpace;return t
 }
 carbon.map=texture('carbon',2,1)
 function mesh(parent,g,m,x=0,y=0,z=0,w=1,h=1,l=1){
@@ -27,7 +27,7 @@ function mesh(parent,g,m,x=0,y=0,z=0,w=1,h=1,l=1){
 }
 let chassis
 export async function loadCar(){
- try{const glb=await new GLTFLoader().loadAsync('/car.glb')
+ try{const glb=await new GLTFLoader().loadAsync('./car.glb')
  glb.scene.traverse(o=>{if(o.isMesh){chassis=o.geometry;chassis.computeVertexNormals()}})}
  catch(e){console.warn('Using procedural body',e)}
 }

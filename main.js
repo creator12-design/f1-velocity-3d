@@ -47,6 +47,27 @@ const fields=[...document.querySelectorAll('input,select')]
 let state={cup:{stage:0,points:0},board:[],stats:{}},data,tracks,race,view,track,o,keys={},phase='menu',count=0,cam=0,time=0
 const fmt=t=>Number.isFinite(t)?Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'):'—'
 async function api(path,method='GET',body){
+ if(import.meta.env.MODE==='pages'){
+  const key='f1-velocity-3d:save'
+  const save=JSON.parse(localStorage.getItem(key)||'null')||{cup:{stage:0,points:0},settings:{},stats:{races:0,wins:0},boards:{}}
+  if(method==='GET'){
+   const track=new URLSearchParams(path.split('?')[1]).get('track')
+   return {...save,board:save.boards[track]||[]}
+  }
+  if(path==='settings')save.settings=body
+  if(path==='results'){
+   save.stats.races++
+   if(body.rank===1&&body.mode!=='Time Trial')save.stats.wins++
+   save.boards[body.track]=[...(save.boards[body.track]||[]),body].sort((a,b)=>a.best-b.best).slice(0,10)
+   if(body.mode==='Championship'){
+    if(save.cup.stage===3)save.cup={stage:0,points:0}
+    save.cup.stage++
+    save.cup.points+=[25,18,15,12,10,8,6,4,2,1,0][body.rank-1]
+   }
+  }
+  localStorage.setItem(key,JSON.stringify(save))
+  return {}
+ }
  const r=await fetch('/api/'+path,{method,body:JSON.stringify(body),headers:{'Content-Type':'application/json'}})
  if(!r.ok)throw Error('Save service returned '+r.status)
  return r.json()
@@ -201,7 +222,7 @@ async function finish(){
  touchUI(false)
  phase='finish'
  const win=race.rank===1
- if(win){const music=new Audio('/victory.wav');music.volume=o.volume*o.musicVol/10000;music.play().catch(console.warn)}
+ if(win){const music=new Audio('./victory.wav');music.volume=o.volume*o.musicVol/10000;music.play().catch(console.warn)}
  const summary='<p>'+o.track+' · P'+race.rank+' / '+race.cars.length+'<br>Total '+fmt(race.time)+'<br>Best lap '+fmt(race.best)+'</p>'
  show(win?(o.mode==='Time Trial'?'Time recorded':'🏆 Victory'):'Race over',summary+'<div id="save">Saving…</div>','Return to garage')
  try{
@@ -271,7 +292,7 @@ let dragX
 $('drag').onpointerdown=e=>{dragX=e.clientX;$('drag').setPointerCapture(e.pointerId)}
 $('drag').onpointermove=e=>{if($('drag').hasPointerCapture(e.pointerId)){view.rotate((e.clientX-dragX)*.012);dragX=e.clientX}}
 async function init(){
- data=await (await fetch('/world.json')).json();tracks=Object.keys(data.tracks);data.stadium=await (await fetch('/stadium.json')).json()
+ data=await (await fetch('./world.json')).json();tracks=Object.keys(data.tracks);data.stadium=await (await fetch('./stadium.json')).json()
  for(const name of tracks)$('track').add(new Option(name,name))
  await Promise.all([loadCar(),sync()])
  for(let f of fields)if(f.id in state.settings){
