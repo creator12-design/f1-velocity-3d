@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile Preview — F1 Velocity 3D</title>
+<style>
+body{margin:0;background:#101118;color:white;font:15px Arial,sans-serif;display:grid;justify-items:center;align-content:center;gap:16px;min-height:100dvh}
+nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+a,button{font:inherit;border:0;text-decoration:none;background:#292c39;color:white;padding:10px 16px;border-radius:6px;cursor:pointer}
+button:hover,a:hover,#drive{background:#db1938}
+#phone{border:8px solid #393e4b;box-shadow:0 15px 40px #0008;border-radius:26px;overflow:hidden}
+iframe{display:block;border:none;transform-origin:0 0}
+p{margin:0;text-align:center;color:#d0d3df}
+</style>
+<nav><button id="drive">Drive now</button><button id="rotate">Rotate phone</button><button id="setup">Race setup</button><a href="./">Exit preview</a></nav>
+<div id="phone"><iframe title="Mobile racing game" src="./?mobile=1#drive"></iframe></div>
+<p>Hold GAS with the mouse. Steer with A / D or the arrow keys.</p>
+<script>
+const frame=document.querySelector('iframe'),phone=document.querySelector('#phone')
+let portrait=false
+function resize(){
+ const [w,h]=portrait?[390,844]:[844,390]
+ const scale=Math.max(.2,Math.min((innerWidth-42)/w,(innerHeight-160)/h,1.5))
+ phone.style.width=w*scale+'px'
+ phone.style.height=h*scale+'px'
+ frame.width=w
+ frame.height=h
+ frame.style.transform='scale('+scale+')'
+ frame.focus()
+}
+document.querySelector('#rotate').onmousedown=e=>e.preventDefault()
+document.querySelector('#rotate').onclick=()=>{portrait=!portrait;resize()}
+document.querySelector('#drive').onclick=()=>frame.contentWindow.location.replace('./?mobile=1&run='+Date.now()+'#drive')
+document.querySelector('#setup').onclick=()=>frame.contentWindow.location.replace('./?mobile=1&setup='+Date.now())
+frame.onload=()=>frame.focus()
+window.onresize=resize
+resize()
+</script>
+</html>
