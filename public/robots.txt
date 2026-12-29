@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://creator12-design.github.io/f1-velocity-3d/sitemap.xml

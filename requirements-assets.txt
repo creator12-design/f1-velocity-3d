@@ -1,0 +1,3 @@
+# Optional offline asset generation from trusted project files only.
+numpy>=2.3,<3
+Pillow==13.0.0

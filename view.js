@@ -1,3 +1,7 @@
+import {profile} from './performance.js'
+import {visor,plumes,podium} from './presentation.js'
+import {atmosphere,trackside} from './environment.js'
+import {CG,RADIUS,AXLES,HALF_TRACK,surfaceHeight} from './vehicle.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {stadium} from './stadium.js'
 import * as T from 'three'
@@ -10,16 +14,25 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3,pi=Math.PI
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
+renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
 const camera=new T.PerspectiveCamera(65,1,.055,1600)
-const env=new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment()).texture
+const pmrem=new T.PMREMGenerator(renderer),lightingRoom=new RoomEnvironment()
+const env=pmrem.fromScene(lightingRoom).texture
+lightingRoom.dispose();pmrem.dispose()
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,16,10)
 const mat=(color,metalness=0,roughness=.65)=>new T.MeshStandardMaterial({color,metalness,roughness})
 const black=mat(0x111217),white=mat(0xffffff),red=mat(0xf52537),carbon=mat(0xffffff)
 const loader=new T.TextureLoader()
+let activeProfile=profile(1)
 function texture(file,n,m){
- let t=loader.load('./'+file+'.png');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(n,m);t.colorSpace=T.SRGBColorSpace;return t
+ const path=file==='carbon'?'carbon.png':file+(activeProfile.detail<2?'-small':'')+'.webp'
+ let t=loader.load('./'+path,undefined,undefined,()=>{
+  const pixel=document.createElement('canvas');pixel.width=pixel.height=2
+  const g=pixel.getContext('2d');g.fillStyle=({road:'#55565a',grass:'#567738',gravel:'#ab9775',clouds:'#777',carbon:'#23242a'})[file]
+  g.fillRect(0,0,2,2);t.image=pixel;t.needsUpdate=true
+ });t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(n,m);t.colorSpace=T.SRGBColorSpace;return t
 }
 carbon.map=texture('carbon',2,1)
 function mesh(parent,g,m,x=0,y=0,z=0,w=1,h=1,l=1){
@@ -48,7 +61,7 @@ function car(color,detailed,spec){
  box(trim,0,.26,2.23,2,.04,.08)
  for(let j=0;j<1+id%3;j++)box(carbon,0,.28+j*.05,1.95-j*.065,1.84,.03,.12)
  box(black,0,1.03,-.37,.24,.16,.03)
- box(carbon,0,.19,2.1,2.04,.095,.45)
+ const wing=box(carbon,0,.19,2.1,2.04,.095,.45)
  box(paint,0,.29,2,1.96,.07,.2)
  box(carbon,0,.98,-1.92,1.89,.1,.36)
  const flap=box(trim,0,1.15,-1.98,1.82,.065,.25+.025*style)
@@ -74,6 +87,7 @@ function car(color,detailed,spec){
   box(carbon,0,.8,.56,.045,.32,.055)
   for(let i=0;i<5;i++)box(carbon,(i-2)*.265,.19,-1.92,.028,.165,.49)
  }
+ const discs=new T.MeshBasicMaterial({color:0x281917})
  const tyres=[]
  const contact=new T.MeshBasicMaterial({color:0x05060a,transparent:true,opacity:.58})
  for(const side of [-1,1]){
@@ -91,52 +105,97 @@ function car(color,detailed,spec){
    box(trim,side*.72,.57,-.47,.11,.05,1.27)
    box(carbon,side*.32,.94,.14,.045,.055,.78)
   }
-  for(const z of [-1.38,1.44]){
-   const pivot=new T.Group();root.add(pivot);pivot.position.set(side*.92,.37,z)
+  for(const z of AXLES){
+   const pivot=new T.Group();root.add(pivot);pivot.position.set(side*HALF_TRACK,RADIUS,z)
    const spin=new T.Group();pivot.add(spin)
    if(detailed)mesh(pivot,ball,contact,0,-.357,0,.29,.009,.32).castShadow=false
    const width=z<0?.47:.36
-   mesh(spin,new T.CylinderGeometry(.37,.37,width,detailed?48:24),black).rotation.z=pi/2
+   mesh(spin,new T.CylinderGeometry(RADIUS,RADIUS,width,detailed?48:24),black).rotation.z=pi/2
    mesh(spin,new T.CylinderGeometry(.215,.215,width+.02,16),carbon).rotation.z=pi/2
+   mesh(pivot,new T.TorusGeometry(.17,.017,4,16),discs,side*(width*.5+.014)).rotation.y=pi/2
    if(detailed){
     mesh(spin,new T.TorusGeometry(.287,.013,5,32),red,side*(width/2+.005)).rotation.y=pi/2
     for(let j=0;j<5;j++)mesh(spin,cube,mat(0x69717a,.65),side*width*.54,0,0,.02,.035,.41).rotation.x=j*pi/5
    }
-   for(let dy of [-1,1])box(carbon,side*.59,.39+dy*.1,z,.75,.043,.086).rotation.z=-side*dy*.18
+   const arms=[-1,1].map(dy=>box(carbon,side*.59,.39+dy*.1,z,.75,.043,.086))
    if(Math.abs(pivot.position.y-spin.children[0].geometry.parameters.radius)>1e-6)throw Error('Wheel height mismatch')
-   tyres.push({pivot,spin,z})
+   tyres.push({pivot,spin,z,arms,side})
   }
  }
  const shadow=mesh(root,ball,new T.MeshBasicMaterial({color:0x080913,transparent:true,opacity:.48}),0,.036,0,1.17,.012,2.29)
  shadow.castShadow=false
- return Object.assign(root,{body,flap,wheel,tyres,brake,glow,flames})
+ batchRigid(body,new Set([wing,flap,wheel,brake,...tyres.flatMap(w=>w.arms)]))
+ return Object.assign(root,{discs,heat:0,wing,paint,shadow,body,flap,wheel,tyres,brake,glow,flames})
 }
 export {circuit} from './circuit.js'
 let cleanup=()=>{}
+export function showroom(o,initial){
+ cleanup()
+ renderer.shadowMap.enabled=false
+ const room=createGarage(o,initial)
+ function resize(){
+  renderer.setPixelRatio(Math.min(.85,+o.scale));renderer.setSize(innerWidth,innerHeight)
+ }
+ resize();window.onresize=resize
+ cleanup=()=>room.dispose()
+ return {switchCar:room.switchCar,rotate:room.rotate,draw(dt){renderer.info.reset();room.draw(dt)}}
+}
+// Merge rigid parts once per car. Moving wings and suspension remain independent.
+function batchRigid(body,exclude){
+ const groups=new Map()
+ for(const obj of body.children){
+  if(!obj.isMesh||obj.geometry===chassis||exclude.has(obj)||obj.material.transparent)continue
+  if(!groups.has(obj.material))groups.set(obj.material,[])
+  groups.get(obj.material).push(obj)
+ }
+ for(const [m,parts] of groups){
+  if(parts.length<2)continue
+  const geometries=parts.map(obj=>{
+   obj.updateMatrix()
+   const g=obj.geometry.clone().applyMatrix4(obj.matrix)
+   return g
+  })
+  if(geometries.every(g=>!!g.index===!!geometries[0].index)){
+   const merged=mergeGeometries(geometries)
+   if(merged){body.remove(...parts);mesh(body,merged,m)}
+  }
+  geometries.forEach(g=>g.dispose())
+ }
+}
 export function build(track,race,data){
  cleanup()
- const scene=new T.Scene(),{pos,dir,L}=track,o=race.config,quality=+o.quality,wet=o.weather==='Storm'
+ const scene=new T.Scene(),{pos,dir,L}=track,o=race.config,quality=+o.quality,wet=o.weather==='Storm'||o.weather==='Dynamic'
+ const preset=activeProfile=profile(quality)
+ const detail=Math.max(0,Math.min(quality,+o.particleDetail)),overlay=visor(detail),stage=podium(scene,track)
+ const trails=o.particles?plumes(scene,track,race,detail):null
  scene.environment=env;scene.environmentIntensity=.55
  scene.background=new T.Color();scene.fog=new T.Fog(scene.background,70,wet?330:710)
  const sun=new T.DirectionalLight(0xfff4df,2),sky=new T.HemisphereLight(0xe7f5ff,0x735c48,1.5)
  scene.add(sun,sky,sun.target)
- renderer.shadowMap.enabled=quality>=2;sun.castShadow=true
+ renderer.shadowMap.enabled=quality>=2;renderer.shadowMap.autoUpdate=false;sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:150})
- sun.shadow.mapSize.setScalar(quality===3?2048:1024);sun.shadow.bias=-.0003
- let scale=+o.scale,composer,blur
+ sun.shadow.mapSize.setScalar(preset.shadow||512);sun.shadow.bias=-.0003
+ let scale=+o.scale,composer,blur,pressure=0,frameIndex=0
+ const baseScale=scale
  if(quality>=2){
   composer=new EffectComposer(renderer)
+  composer.renderTarget1.samples=preset.samples;composer.renderTarget2.samples=preset.samples
   composer.addPass(new RenderPass(scene,camera))
   composer.addPass(new UnrealBloomPass(new T.Vector2(512,256),quality===3?.32:.18,.35,.92))
   blur=new ShaderPass({
-   uniforms:{tDiffuse:{value:null},speed:{value:0}},
+   uniforms:{tDiffuse:{value:null},speed:{value:0},heat:{value:0},clock:{value:0},jet:{value:new T.Vector2()}},
    vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform sampler2D tDiffuse; uniform float speed; varying vec2 vUv;
+   fragmentShader:`uniform sampler2D tDiffuse; uniform float speed,heat,clock;uniform vec2 jet; varying vec2 vUv;
    void main(){
      vec2 delta=vUv-vec2(.5,.52);
      vec2 stepUV=delta*speed*smoothstep(.23,.61,length(delta));
+     vec2 uv=vUv;
+     if(heat>0.){
+      vec2 offset=(uv-jet)*vec2(2.,1.);
+      uv.x+=heat*sin(uv.y*300.+clock*29.)*exp(-130.*dot(offset,offset));
+     }
      vec4 sum=vec4(0.);
-     for(int j=0;j<6;j++)sum+=texture2D(tDiffuse,vUv-stepUV*float(j));
+     for(int j=0;j<6;j++)sum+=texture2D(tDiffuse,uv-stepUV*float(j));
      gl_FragColor=sum/6.;
    }`
   })
@@ -150,62 +209,124 @@ export function build(track,race,data){
  resize();window.onresize=resize
  const marina=o.track==='Harbour Sprint',dusk=o.light==='Twilight'
  const lawn=mat(marina?0xd3ac8a:0xffffff);lawn.map=texture('grass',240,240)
- let dome
- if(dusk){
-  dome=mesh(scene,new T.SphereGeometry(950,32,24),new T.ShaderMaterial({
-   side:T.BackSide,depthWrite:false,
-   vertexShader:'varying float h; void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`varying float h; void main(){
-    vec3 c=mix(vec3(.98,.42,.22),vec3(.34,.18,.42),smoothstep(-.05,.18,h));
-    gl_FragColor=vec4(mix(c,vec3(.018,.024,.14),smoothstep(.1,.5,h)),1.);
-    #include <colorspace_fragment>
-   }`
-  }))
-  dome.castShadow=false;dome.renderOrder=-5
- }
+ const noise=texture('clouds',1,1);noise.colorSpace=T.NoColorSpace
+ const skyUpdate=atmosphere(scene,noise,dusk,wet,marina)
+ const gravel=mat(0xffffff);gravel.map=texture('gravel',1,L/4)
+ const runoff=mat(marina?0x168ca4:0x118368)
+ const lamps=new T.MeshBasicMaterial({color:0xfff9df})
+ const steel=mat(0x808891,.52,.44)
+ const night={value:0},damp={value:0},wetColor=new T.Color(0x899bad)
  mesh(scene,cube,lawn,200,-.56,120,2400,1,2400).receiveShadow=true
- const road=mat(wet?0x899bad:0xffffff,wet?.5:.02,wet?.14:.9)
- road.map=texture('road',3,L/6)
+ const road=mat(wet?0x899bad:0xffffff,wet?.15:.02,wet?.36:.9)
+ road.map=texture('road',2,L/8)
+ road.map.anisotropy=preset.anisotropy
+ road.bumpMap=road.map;road.bumpScale=quality>=2?.025:0
+ if(quality<2)road.bumpMap=null
+ // Work in physical road coordinates so rubber follows the bends and lamp pools stay put.
+ road.onBeforeCompile=shader=>{
+  shader.uniforms.night=night;shader.uniforms.damp=damp
+  shader.vertexShader='varying vec2 roadUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n roadUV=uv;')
+  shader.fragmentShader='varying vec2 roadUV; uniform float night,damp;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   float d=roadUV.y*${L.toFixed(3)},x=(roadUV.x-.5)*16.;
+   float line=x-2.5*sin(d*.017)-.36*sin(d*.064);
+   float rubber=0.;
+   for(int i=0;i<3;i++){
+    float f=float(i);
+    float offset=abs(abs(line+f*.32+.12*sin(d*.14+f*2.))-.92);
+    rubber+=(1.-smoothstep(.03,.23,offset))*(.14+.09*cos(d*.17+f*3.));
+   }
+   diffuseColor.rgb*=1.-rubber-.13*exp(-.18*line*line);
+   float pool=cos((d-212.)*.174533);
+   diffuseColor.rgb*=1.+night*(.72+.48*pool);
+  `)
+  // Compress specular peaks on wet asphalt so floodlights cannot wash out grid lines.
+  if(wet)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   outgoingLight=outgoingLight/(1.+outgoingLight*3.5*damp);
+   #include <opaque_fragment>
+  `)
+ }
+
  function ribbon(a,b,h,m,start=0,end=L,step=2){
  let xyz=[],uv=[],idx=[]
  let count=Math.ceil((end-start)/step)
  for(let i=0;i<=count;i++){
  let d=start+i*(end-start)/count
- for(const x of [a,b])xyz.push(...pos(d,x,h).toArray())
- uv.push(0,i/count,1,i/count)
+ for(const x of [a,b])xyz.push(...pos(d,x,Math.abs(x)===29?-track.level(d,x)-.12:h).toArray())
+ uv.push(0,d/L,1,d/L)
  let j=i*2;if(i)idx.push(j-2,j-1,j,j,j-1,j+1)
  }
  let g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
  m.side=T.DoubleSide;let r=mesh(scene,g,m);r.receiveShadow=true;r.castShadow=false;return g
  }
- const pavement=ribbon(-12,12,0,road)
+ const pavement=ribbon(-8,8,0,road,0,L,1)
  let mirror
  if(wet&&quality>=2){
-  const size=quality===3?512:320,shader=Reflector.ReflectorShader
-  mirror=new Reflector(pavement.clone().rotateX(pi/2),{
+  const size=preset.reflection,shader=Reflector.ReflectorShader
+  // A planar reflection is valid only along the level pit straight.
+  const flat=pavement.clone().rotateX(pi/2)
+  flat.setDrawRange(0,Math.floor(203*Math.ceil(L)/L)*6)
+  mirror=new Reflector(flat,{
    textureWidth:size,textureHeight:size,multisample:0,clipBias:.00007,color:0x808695,
    shader:{...shader,fragmentShader:shader.fragmentShader.replace('color ), 1.0','color ), 0.27')}
   })
-  mirror.rotation.x=-pi/2;mirror.position.y=.008
+  mirror.rotation.x=-pi/2;mirror.position.y=.004
   mirror.material.transparent=true;mirror.material.depthWrite=false;mirror.material.side=T.DoubleSide
   scene.add(mirror)
  }
- const batches=new Map()
+ const batches=new Map(),stamp=new T.Object3D()
  function block(m,d,x,y,w,h,l,g=cube){
- let a=g.clone(),f=dir(d)
- a.scale(w,h,l);a.rotateY(Math.atan2(f.x,f.z));a.translate(...pos(d,x,y).toArray())
- if(!batches.has(m))batches.set(m,[])
- batches.get(m).push(a)
+  // Compact spatial batches allow whole track sectors to be culled.
+  const sector=g===cube?Math.floor(d/300):0
+  const key=m.id+'-'+g.id+'-'+sector
+  if(!batches.has(key))batches.set(key,{m,g,transforms:[]})
+  const f=dir(d)
+  pos(d,x,y,stamp.position);stamp.scale.set(w,h,l)
+  stamp.rotation.y=Math.atan2(f.x,f.z);stamp.updateMatrix()
+  const matrix=stamp.matrix.clone()
+  batches.get(key).transforms.push(matrix)
+  return matrix
  }
- const green=mat(0x184735),glass=mat(0x34465b),stone=mat(0x758392),pine=new T.ConeGeometry(3,12,7)
+ const glass=mat(0x34465b),stone=mat(0x758392)
  for(let s of [-1,1]){
- ribbon(s*7.85,s*8,.024,white)
- for(let d=0;d<L;d+=4){
- block(d%8?white:red,d,s*8.43,.01,.84,.08,4.05)
- block(d%24<12?stone:white,d,s*12.4,.55,.68,1.1,4.35)
- 
+ ribbon(s*7.85,s*8,.002,white)
+ if(s===1)ribbon(8.86,12,0,road,65,195,1)
+ // Extend the embankment down to the surrounding terrain.
+ const verge=mat(0xe3e8cc)
+ verge.map=lawn.map
+ for(const [start,end] of (s===1?[[0,65],[195,L]]:[[0,L]])){
+  ribbon(s*8.86,s*9.65,0,runoff,start,end,1)
+  ribbon(s*9.65,s*12.2,0,marina?runoff:gravel,start,end,1)
+  ribbon(s*9.6,s*9.72,.006,white,start,end,1)
  }
+ ribbon(s*12,s*17,-.045,verge)
+ ribbon(s*17,s*29,-.05,verge)
+ const kerbs=[[],[]]
+
+ for(let d=0;d<L;d++){
+ const edge=[8,8.18,8.68,8.86]
+ for(let n=0;n<3;n++){
+  const corners=[]
+  for(const z of [d,Math.min(d+1,L)])for(const x of edge.slice(n,n+2))
+   corners.push(pos(z,s*x,surfaceHeight(z,x)))
+  for(const idx of [0,1,2,2,1,3])kerbs[Math.floor(d/3)%2].push(...corners[idx].toArray())
+ }
+ if(d%4===0){
+  block(white,d,s*12.4,.46,.68,1.25,4.45)
+  block(d%32<16?red:glass,d,s*12.03,.64,.055,.52,4.45)
+  if(quality>=0&&d>=200&&d%8===0){
+   block(steel,d,s*12.5,1.7,.075,3.4,.075)
+   block(steel,d,s*12.5,3.1,.05,.055,8.5)
+  }
+ }
+ }
+ kerbs.forEach((vertices,index)=>{
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.computeVertexNormals()
+  const paint=(index?white:red).clone();paint.side=T.DoubleSide
+  mesh(scene,g,paint).castShadow=false
+ })
  }
  if(marina){
   const neon=new T.MeshBasicMaterial({color:0x36e2ff}),purple=new T.MeshBasicMaterial({color:0xfd51b9})
@@ -218,7 +339,7 @@ export function build(track,race,data){
    mesh(scene,cube,white,x,4,z-1,8,.4,15)
    mesh(scene,cube,white,x,7,z,.2,8,.2)
   }
-  for(let i=0;i<38;i++){
+  for(let i=0;i<38;i+=quality<1?2:1){
    const a=2*pi*i/38,h=28+85*Math.sin(i*23)**2
    const x=110+365*Math.sin(a),z=50+390*Math.cos(a)
    mesh(scene,cube,glass,x,h/2,z,22,h,24)
@@ -227,25 +348,13 @@ export function build(track,race,data){
   }
   for(let d=220;d<L;d+=12){
    for(let s of [-1,1]){
-    block(neon,d,10*s,.012,3.6,.012,11.98)
-    block(white,d,11*s,.023,.18,.01,11.98)
+
     block(d%24===4?purple:neon,d,12.4*s,1.14,.6,.12,12.1)
    }
   }
  }
- for(let i=0;i<(marina?0:80);i++){
- let a=i*pi/40
- mesh(scene,new T.ConeGeometry(120,data.hills[i],7),stone,230+680*Math.sin(a),0,150+680*Math.cos(a))
- }
- for(let d=0;d<200;d+=10){
- block(glass,d,20,3,12,6,9.8);block(white,d,19,6,14,.5,10)
- block(red,d,14,4,.3,.4,10)
- block(black,d,13.9,1.95,.1,3.85,8.6)
- block(white,d,13.75,4.6,.15,.26,8.6)
- }
+ const disposeTrackside=trackside(track,block,ribbon,{white,black,glass,steel,red,lamps},preset.rows)
  const animateStadium=stadium(scene,track,race,data.stadium,quality,block,stone,glass,white,black,red)
- for(let i=0;i<11;i++)block(white,i*8+2,i%2?2:-2,.035,3,.04,.15)
- for(let j=0;j<32;j++)block(j%2?white:black,0,j*.5-7.75,.035,.5,.04,.55)
  for(let i=0;i<40;i+=4){
  let d=L*.58+i
  block(stone,d,0,7,28,1,4.4)
@@ -258,37 +367,57 @@ export function build(track,race,data){
  const board=mesh(scene,cube,new T.MeshBasicMaterial({map:banner}),...pos(d,0,6).toArray(),27,3,.6)
  board.rotation.y=Math.atan2(dir(d).x,dir(d).z)+pi
  }
- for(let [m,gs] of batches){
- let obj=mesh(scene,mergeGeometries(gs),m);obj.castShadow=quality>1
- gs.forEach(g=>g.dispose())
- }
- const flags=[]
+ const flags=new T.PlaneGeometry(3,1.4,10,1).translate(1.5,0,0)
  for(let d=12;d<200;d+=24){
-  mesh(scene,cube,black,...pos(d,-13,5).toArray(),.07,10,.07)
-  let flag=mesh(scene,new T.PlaneGeometry(3,1.4,10,1),d%48===12?red:white,...pos(d,-13,9).toArray())
-  flag.geometry.translate(1.5,0,0);flag.rotation.y=-pi/2;flags.push(flag)
+  block(black,d,-13,5,.07,10,.07)
+  const matrix=block(d%48===12?red:white,d,-13,9,1,1,1,flags)
+  matrix.multiply(new T.Matrix4().makeRotationY(-pi/2))
  }
- const clouds=new T.Group();scene.add(clouds)
- const mist=new T.MeshBasicMaterial({color:wet?0x8897a6:0xf6f9ff,transparent:true,opacity:.46})
- for(let j=0;j<18;j++)mesh(clouds,ball,mist,420*Math.sin(j*2.4),95+j%4*9,460*Math.cos(j*2.4),55+j,8,30)
+ const scenery=[]
+ for(const {m,g,transforms} of batches.values()){
+  const group=new T.InstancedMesh(g,m,transforms.length)
+  transforms.forEach((matrix,i)=>group.setMatrixAt(i,matrix))
+  group.computeBoundingSphere()
+  group.castShadow=quality>1&&transforms.length<500
+  scene.add(group);scenery.push(group)
+ }
+ batches.clear()
  const models=race.cars.map((c,i)=>{
  let a=car(i?c.car.color:o.color,!i,c.car)
  if(i){
    const lod=new T.LOD(),far=new T.Group()
-   mesh(far,cube,mat(c.car.color),0,.42,0,1.52,.59,3.75)
-   mesh(far,cube,black,0,.93,-1.8,2,.21,.45)
-   for(let z of [-1.38,1.44])mesh(far,cube,black,0,.36,z,2.23,.72,.68)
-   lod.addLevel(a,0);lod.addLevel(far,55+quality*14);scene.add(lod);a.anchor=lod
+   // Preserve open wheels, wing supports and airbox in the two-draw distant car.
+   const paint=mat(c.car.color),tyre=new T.CylinderGeometry(1,1,1,10).rotateZ(pi/2)
+   mesh(far,cube,paint,0,.42,-.28,1.47,.46,2.1)
+   mesh(far,cube,paint,0,.56,-1.38,.55,.58,1.05)
+   mesh(far,cube,paint,0,.85,-.63,.38,.52,.52)
+   mesh(far,cube,paint,0,.35,1.29,.36,.23,1.8)
+   mesh(far,cube,paint,0,.2,2,2,.085,.45)
+   mesh(far,cube,black,0,.15,-.24,1.64,.1,3.27)
+   mesh(far,cube,black,0,1.05,-1.92,1.96,.19,.41)
+   mesh(far,cube,black,0,.8,.04,.45,.34,.47)
+   for(const side of [-1,1]){
+    mesh(far,cube,black,side*.87,.8,-1.93,.065,.57,.5)
+    for(const z of AXLES)mesh(far,tyre,side*HALF_TRACK,RADIUS,z,z<0?.47:.36,RADIUS,RADIUS)
+   }
+   batchRigid(far,new Set())
+   tyre.dispose()
+   lod.addLevel(a,0);lod.addLevel(far,[12,18,29,44,60][quality+1]);scene.add(lod);a.anchor=lod
   }else{scene.add(a);a.anchor=a}
   return a
  })
- const drops=new Float32Array((o.particles?300*(quality+1):0)*3)
+ const drops=new Float32Array((wet&&o.particles?[75,155,305,570,880][Math.min(preset.detail,detail+1)]:0)*6)
  for(let i=0;i<drops.length;i++)drops[i]=Math.random()*50-25
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(drops,3))
- const rain=new T.Points(geo,new T.PointsMaterial({color:0xcbe8ff,size:.075}));scene.add(rain);rain.visible=wet
- const dust=new T.Group();scene.add(dust)
- const smoke=mat(0xdddddd);smoke.transparent=true;smoke.opacity=.34
- for(let i=0;i<24;i++)mesh(dust,ball,smoke)
+ const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xcbe8ff,transparent:true,opacity:.32,depthWrite:false}));scene.add(rain);rain.visible=wet
+ // One pooled draw for all nearby sparks and carbon fragments.
+ const fragments=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),36+detail*28)
+ const fragment=new T.Object3D(),ember=new T.Color(0xffbd43),chip=new T.Color(0x313342)
+ fragments.frustumCulled=false
+ scene.add(fragments)
+ const sunOffset=new V(-35,65,56),focus=new V(),jet=new V(),lastOrigin=new V(),travel=new V()
+ const offsets=models.map(()=>new V())
+ let finishTime=null,mirrorAllowed=true,lastCamera=-1,transition=0
  const trophy=new T.Group(),gold=mat(0xffbd32,.88,.18)
  scene.add(trophy)
  mesh(trophy,new T.CylinderGeometry(.34,.12,.48,24),gold,0,.59)
@@ -299,42 +428,105 @@ export function build(track,race,data){
  scene.add(flood)
  let first=true,previous=-1
  const release=()=>{if(composer){composer.passes.forEach(pass=>pass.dispose());composer.dispose()}}
- cleanup=()=>{scene.traverse(v=>{if(v.isInstancedMesh)v.dispose();if(v.geometry&&![cube,ball,chassis].includes(v.geometry))v.geometry.dispose();if(v.material&&! [black,white,red,carbon].includes(v.material))v.material.dispose()});mirror?.dispose();lawn.map.dispose();road.map.dispose();banner.dispose();sun.shadow.dispose()}
+ cleanup=()=>{
+  disposeMeshes(scene)
+  disposeTrackside();noise.dispose();gravel.map.dispose();mirror?.dispose();lawn.map.dispose();road.map.dispose();banner.dispose();sun.shadow.dispose()}
  const clearScene=cleanup
  cleanup=()=>{release();clearScene()}
- const audio=new V(),garage=createGarage(o,race.p.car)
+ const audio=new V(),inverse=new T.Quaternion()
  const disposeScene=cleanup
- cleanup=()=>{disposeScene();garage.dispose()}
- return {audio,rotate:garage.rotate,switchCar:garage.switchCar,reduce(){if(scale>.55){scale-=.1;resize()}else if(mirror){mirror.visible=false}},draw(dt,t,mode,cam,count){
- if(mode==='garage'){garage.draw(dt);return}
- const p=race.p,d=p.b.position.z,x=p.b.position.x,s=p.b.velocity.z,origin=pos(d,x)
- if(cam===8)cam=[5,1,7,6,0,4][Math.floor(race.time/4)%6]
+ cleanup=()=>{overlay.dispose();disposeScene()}
+ return {audio,offsets,
+  stats(){
+   const {calls,triangles}=renderer.info.render
+   return {calls,triangles,scale,name:preset.name+(pressure?' adaptive':''),particles:
+    (rain.visible?geo.drawRange.count/2:0)+fragments.count+(trails?.count||0)+(overlay.count||0)+(animateStadium.count||0)}
+  },
+  adjust(direction){
+   const next=Math.max(0,Math.min(4,pressure-direction))
+   if(next===pressure)return
+   pressure=next;scale=Math.max(Math.min(.45,baseScale),baseScale-.1*pressure)
+   mirrorAllowed=pressure<2
+   renderer.shadowMap.enabled=quality>=2&&pressure<3
+   resize()
+  },
+  draw(dt,t,mode,cam,count,frame=race){
+ renderer.info.reset();frameIndex++
+ if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=frameIndex%((quality===3?1:2)+pressure)===0||frameIndex===1
+ const p=frame.p,d=p.b.position.z,x=p.b.position.x,s=p.b.velocity.z,origin=pos(d,x)
+ if(cam===8)cam=[5,1,7,6,0,4][Math.floor(frame.time/4)%6]
  let light=dusk?.43:o.light==='Night'?.1:o.light==='Cycle'?.54+.46*Math.cos(t*.035):1
- if(wet)light*=.55
+ const water=frame.wetness,finish=mode==='finish',win=finish&&frame.rank===1
+ light*=1-.45*water
+ damp.value=water
+ scene.fog.far=710-380*water
+ road.color.set(0xffffff).lerp(wetColor,water)
+ road.roughness=.9-.54*water;road.metalness=.02+.13*water
+ if(mirror)mirror.visible=mirrorAllowed&&water>.45&&Math.abs(race.gap(d-100))<230
+ stage(finish,win,t,d,x)
+ overlay.draw(t,o.particles&&(cam===1||cam===9)&&!finish?water:0,o.particles&&p.boost&&!finish,o.particles&&win)
+
  scene.background.set(0x9bc8ec).multiplyScalar(light);scene.fog.color.copy(scene.background)
- if(dome){dome.position.copy(origin);scene.fog.color.set(0xe18c83);sun.color.set(0xffad78)}
- clouds.rotation.y=t*.006;mist.opacity=.46*light
- for(let flag of flags){
-  const attr=flag.geometry.attributes.position
+ skyUpdate(origin,t,light,water)
+ night.value=1-light
+ scene.fog.color.set(dusk?0xd68e8a:water>.4?0x9cacbc:0xc3dfec).multiplyScalar(Math.max(.045,light))
+ sun.color.set(dusk?0xffaf78:water>.4?0xd3e3f5:0xfff0d8)
+ const range=preset.range*(1-pressure*.1)
+ for(const group of scenery){
+  const sphere=group.boundingSphere
+  group.visible=origin.distanceToSquared(sphere.center)<(range+sphere.radius)**2
+ }
+ if(Math.abs(race.gap(d-100))<240&&frameIndex%(quality<1?3:1)===0){
+  const attr=flags.attributes.position
   for(let i=0;i<attr.count;i++)attr.setZ(i,.12*attr.getX(i)*Math.sin(t*7+attr.getX(i)*3))
   attr.needsUpdate=true
  }
- trophy.visible=mode==='finish'&&race.rank===1
- trophy.position.copy(pos(d,x,1.5+.1*Math.sin(t*3)));trophy.rotation.y=t*2
- flood.position.copy(pos(Math.round(d/40)*40,-6,13))
- flood.intensity=(1-light)*680*(d%L<205?1:.23)
- sun.position.copy(origin).add(new V(-35,65,-22));sun.target.position.copy(origin)
- sun.intensity=wet&&t%14<.12?7:2*light;sky.intensity=.5+light
+ trophy.visible=mode==='finish'&&frame.rank===1
+ trophy.position.copy(pos(d,x+2.65,1.35+.1*Math.sin(t*3)));trophy.rotation.y=t*2
+ flood.position.copy(pos(d+9,-3,11))
+ flood.intensity=(1-light)*440*(d%L<205?1:.64)
+ sun.position.copy(origin).add(sunOffset);sun.target.position.copy(origin)
+ sun.intensity=frame.flash&&!finish?7:2*light;sky.intensity=.5+light
  if(previous!==Math.floor(t)){
- previous=Math.floor(t);ctx.fillStyle=previous%2?'#ea1834':'#131522';ctx.fillRect(0,0,1024,128)
- ctx.fillStyle='white';ctx.font='italic 900 82px Arial';ctx.textAlign='center';ctx.fillText(previous%2?'VELOCITY   /   RACING':'P'+race.rank+'   /   LAP '+race.lap,512,94);banner.needsUpdate=true
+ previous=Math.floor(t);ctx.fillStyle=['#111b35','#ffcc21','#b5123c','#064e55'][previous%4];ctx.fillRect(0,0,1024,128)
+ ctx.fillStyle=previous%4===1?'#182035':'white';ctx.font='italic 900 82px Arial';ctx.textAlign='center';ctx.fillText(['P'+frame.rank+'   /   LAP '+frame.lap,'KYNEX   //   ENERGY','VOLTARA   SPORT','NORTHLINE   GT'][previous%4],512,94);banner.needsUpdate=true
  }
+ fragments.count=0
  models.forEach((a,i)=>{
- let c=race.cars[i],q=c.b.position,v=c.b.velocity,f=dir(q.z)
- a.anchor.position.copy(pos(q.z,q.x));a.anchor.rotation.y=Math.atan2(f.x,f.z)-Math.atan2(v.x,v.z+6)
- a.anchor.visible=!i||origin.distanceToSquared(a.anchor.position)<(130+quality*70)**2
+ let c=frame.cars[i],q=c.b.position,v=c.b.velocity,f=dir(q.z)
+ pos(q.z,q.x,0,a.anchor.position);a.anchor.rotation.y=Math.atan2(f.x,f.z)+c.yaw
+ a.anchor.visible=!i||origin.distanceToSquared(a.anchor.position)<range**2
+ const scar=c.damage/85
+ const dent=c.sideDent||0
+ a.wing.rotation.z=dent*.11
+ a.wing.rotation.x=(c.noseDent||0)*.27
+ a.wing.position.z=2.1-(c.noseDent||0)*.13
+ a.flap.rotation.z=(c.tailDent||0)*.16-dent*.06
+ a.paint.roughness=.23+scar*.67
+ const hit=c.strike
+ if(o.particles&&hit&&hit.speed>4&&c.hit>0&&a.anchor.visible){
+  const age=.32-c.hit
+  const across=hit.axis==='x'?hit.side*1.1:0,along=hit.axis==='z'?hit.side*2.15:0
+  for(let j=0;j<(9+detail*5)&&fragments.count<fragments.instanceMatrix.count;j++){
+   const debris=j%4===0&&hit.speed>9
+   const h=.19+age*(1+j%5)-4.9*age*age
+   if(h<0)continue
+   pos(hit.z+along+age*(j-5),hit.x+across+age*4*Math.sin(j*17),h,fragment.position)
+   fragment.rotation.set(j+age*13,j*17,age*21)
+   if(debris)fragment.scale.set(.12,.045,.09)
+   else fragment.scale.set(.027,.027,.24*c.hit/.32)
+   fragment.updateMatrix()
+   fragments.setMatrixAt(fragments.count,fragment.matrix)
+   fragments.setColorAt(fragments.count++,debris?chip:ember)
+  }
+ }
+ if(win&&!i)a.anchor.position.y+=.75
+ if(finish&&i&&Math.abs(race.gap(q.z-d))<10)a.anchor.visible=false
+ if(!a.anchor.visible||i&&origin.distanceToSquared(a.anchor.position)>10000)return
+ a.heat+=(Math.min(1,c.braking?Math.max(0,-c.az/23):0)-a.heat)*(1-Math.exp(-dt*(c.braking?4:1.5)))
+ a.discs.color.setRGB(.025+1.8*a.heat,.012+.16*a.heat,.008)
  a.brake.material.color.set(c.braking?0xff260d:0x640208)
- const firing=!!c.boost&&mode==='race'
+ const firing=!!c.boost&&(mode==='race'||mode==='replay')
  a.glow.color.set(firing?0xff630d:0xff1604)
  a.glow.intensity=firing?5+Math.sin(55*t):c.braking?3:0
  a.flames.forEach((jet,j)=>{
@@ -344,39 +536,93 @@ export function build(track,race,data){
   jet.rotation.x=.045*Math.sin(40*t+j)
   jet.rotation.y=.038*Math.sin(63*t+j)
  })
- a.body.rotation.z=-c.steer*.045
- const surface=data.bounce[Math.floor(Math.abs(q.z)*5)%60]*(Math.abs(q.x)>8?1:.14)
- a.body.position.y=surface+c.heave
+ a.body.rotation.z=c.roll
+ a.shadow.rotation.set(-c.grade,0,-c.bank)
+ a.body.position.y=q.y-CG-a.anchor.position.y+(win&&!i?.75:0)+(mode==='race'?.003*Math.sin(93*t+i)*Math.min(1,v.z/25):0)
  a.body.rotation.x=c.pitch
- a.flap.rotation.x=c.drs?1.18:.08;a.wheel.rotation.z=-c.steer
- for(let w of a.tyres){w.spin.rotation.x+=dt*v.z/.37;if(w.z>0)w.pivot.rotation.y=-c.steer*.32}
+ a.flap.rotation.x+=((c.drs?1.18:.08)-a.flap.rotation.x)*(1-Math.exp(-dt*14));a.wheel.rotation.z=-c.steer
+ for(let j=0;j<a.tyres.length;j++){
+  const w=a.tyres[j],state=c.wheels[j]
+  w.pivot.position.y=state.y-a.anchor.position.y+(win&&!i?.75:0)
+  w.spin.rotation.x=state.angle
+  if(w.z>0)w.pivot.rotation.y=-c.steerAngle
+  const extension=w.pivot.position.y-RADIUS-a.body.position.y-c.roll*state.x+c.pitch*w.z
+  for(let k=0;k<2;k++){
+   const arm=w.arms[k]
+   arm.position.y=.39+(k?1:-1)*.1+extension*.5
+   arm.rotation.z=w.side*Math.atan2(extension+(k?-.12:.12),.72)
+  }
+ }
  })
+ fragments.visible=fragments.count>0
+ if(fragments.visible){
+  fragments.instanceMatrix.needsUpdate=true
+  fragments.instanceColor.needsUpdate=true
+ }
  rain.position.copy(origin)
- if(wet){for(let i=1;i<drops.length;i+=3)drops[i]=drops[i]<0?24:drops[i]-dt*28;geo.attributes.position.needsUpdate=true}
- dust.visible=o.particles&&(p.hit>0||s>6&&(wet||Math.abs(x)>8||Math.abs(p.b.velocity.x)>10))
- smoke.color.set(p.hit?0xff8800:wet?0xddeeff:0xc4ab86)
- dust.children.forEach((a,i)=>{let f=(i/24+t*2)%1;a.position.copy(pos(d-2-f*5,x+(i%2?1:-1)*(1+f),.32+f*Math.abs(Math.sin(i))));a.scale.setScalar((p.hit?.09:.31)*f)})
+ rain.visible=water>.01&&drops.length>0
+ if(rain.visible){
+  const end=6*Math.floor(water*drops.length/(6+pressure*2))
+  geo.setDrawRange(0,end/3)
+  for(let i=0;i<end;i+=6){
+   drops[i+1]=drops[i+1]<0?24:drops[i+1]-dt*28
+   drops[i+3]=drops[i]+.035;drops[i+4]=drops[i+1]+.36;drops[i+5]=drops[i+2]+.01*s
+  }
+  geo.attributes.position.needsUpdate=true
+ }
+ trails?.(finish?0:t,d,frame)
  let eye=pos(d-(innerWidth<innerHeight?10:7),x,innerWidth<innerHeight?3.5:2.65),target=pos(d+12,x*.78,1)
  if(mode==='menu'||mode==='finish'||count>3){
  let [a,b,c,look]=count>3?data.stadium.intro[Math.min(150,Math.max(0,Math.floor((5-count)*75)))]:[5.9*Math.cos(t*.19),1.85,5.9*Math.sin(t*.19)]
  eye=pos(d+c,x+a,b);target=pos(d+(look||0),x,mode==='finish'?1.2:.59)
- }else if(cam===1){eye=pos(d+.21,x,1.07);target=pos(d+15,x,1)}
+ }else if(cam===9){eye=pos(d-.54,x,1.45);target=pos(d+15,x,.8)}
+ else if(cam===1){eye=pos(d+.29,x,1.11);target=pos(d+15,x,.72)}
  else if(cam===2)eye=pos(d+2.3,x,.52)
  else if(cam===3){eye=pos(d-2,x,1.3);target=pos(d-14,x,1)}
  else if(cam===4)eye=pos(d-5,x+5*Math.cos(t),3.5)
  else if(cam===5){eye=pos(Math.floor(d/60)*60+45,-11,6);target=pos(d,x,.5)}
  else if(cam===6){eye=pos(d,x>0?x-5:x+5,1.2);target=pos(d,x,.6)}
  else if(cam===7){eye=pos(d-18,11*Math.sin(t*.33),15);target=pos(d+7,x,.5)}
- if(mode==='race'&&count===0)eye.y+=.032*(s/90)**2*Math.sin(t*78)
- if(p.hit)eye.y+=Math.random()*.19
- camera.position.lerp(eye,first||cam===5?1:1-Math.exp(-dt*24));first=false
- if(mode==='menu'&&innerWidth>800)camera.setViewOffset(innerWidth,innerHeight,-Math.min(260,innerWidth*.235),0,innerWidth,innerHeight)
+ if(finish){
+  if(finishTime===null)finishTime=t
+  const angle=.67+.26*(t-finishTime)
+  eye=pos(d+7.6*Math.cos(angle),x+7.6*Math.sin(angle),3.05+.45*Math.sin(angle))
+  target=pos(d,x,win?1.35:.65)
+ }
+ // Smooth camera changes in car space so high speed cannot pull the eye
+ // backwards through the helmet or rear wing.
+ travel.subVectors(origin,lastOrigin)
+ if(!first&&!finish&&(mode==='race'||mode==='replay')&&cam!==5&&count<=3){
+  camera.position.add(travel)
+  focus.add(travel)
+ }
+ lastOrigin.copy(origin)
+ if(o.shake&&(mode==='race'||mode==='replay')&&count===0)eye.y+=.032*(s/90)**2*Math.sin(t*78)
+ if(o.shake&&p.hit&&!finish)eye.y+=Math.sin(t*96)*p.hit*.34
+ const shot=finish?-2:count>3?-3:cam
+ if(lastCamera!==shot){transition=.35;lastCamera=shot}
+ transition=Math.max(0,transition-dt)
+ const blend=first?1:1-Math.exp(-dt*(transition?10:32))
+ focus.lerp(target,blend)
+ camera.position.lerp(eye,blend);first=false
+ if(finish&&innerWidth>=620)camera.setViewOffset(innerWidth,innerHeight,-Math.min(170,innerWidth*.145),0,innerWidth,innerHeight)
+ else if(mode==='menu'&&innerWidth>800)camera.setViewOffset(innerWidth,innerHeight,-Math.min(260,innerWidth*.235),0,innerWidth,innerHeight)
  else if(camera.view?.enabled)camera.clearViewOffset()
- camera.lookAt(target)
- animateStadium(t,mode)
+ camera.lookAt(focus)
+ animateStadium(t,mode,origin,range)
  let u=d%L;if(u>L/2)u-=L
- audio.copy(pos(Math.min(190,Math.max(0,u)),-17,5)).sub(camera.position).applyQuaternion(camera.quaternion.clone().invert())
- if(composer){blur.uniforms.speed.value=mode==='race'?Math.max(0,s-38)*.00012:0;composer.render(dt)}
+ audio.copy(pos(Math.min(190,Math.max(0,u)),-17,5)).sub(camera.position).applyQuaternion(inverse.copy(camera.quaternion).invert())
+ camera.updateMatrixWorld()
+ for(let i=1;i<models.length;i++)offsets[i].copy(models[i].anchor.position).applyMatrix4(camera.matrixWorldInverse)
+ if(composer&&pressure<4){
+  const heat=mode==='race'&&cam===0&&s>20&&p.throttle
+  blur.enabled=!!(o.motion&&s>38||heat)
+  blur.uniforms.speed.value=o.motion&&mode==='race'?Math.max(0,s-38)*.00012:0
+  blur.uniforms.clock.value=t;blur.uniforms.heat.value=heat?.0028:0
+  jet.set(0,.45,-2.7).applyMatrix4(models[0].matrixWorld).project(camera)
+  blur.uniforms.jet.value.set(.5+.5*jet.x,.5+.5*jet.y)
+  composer.render(dt)
+ }
  else renderer.render(scene,camera)
  }}
 }
@@ -420,7 +666,19 @@ function createGarage(o,initial){
   cam.setViewOffset(innerWidth,innerHeight,small?0:-innerWidth*.136,0,innerWidth,innerHeight)
   renderer.render(room,cam)
  },dispose(){
-  room.traverse(v=>{if(v.geometry&&![cube,ball,chassis].includes(v.geometry))v.geometry.dispose()
-   if(v.material&&![carbon,white,red,black].includes(v.material))v.material.dispose()})
+  disposeMeshes(room)
  }}
+}
+
+function disposeMeshes(root){
+ const materials=new Set(),geometries=new Set()
+ root.traverse(v=>{
+  if(v.isInstancedMesh)v.dispose()
+  if(v.geometry&&![cube,ball,chassis].includes(v.geometry))geometries.add(v.geometry)
+  for(const m of [v.material].flat()){
+   if(m?.isMaterial&&![black,white,red,carbon].includes(m))materials.add(m)
+  }
+ })
+ for(const geometry of geometries)geometry.dispose()
+ for(const material of materials)material.dispose()
 }

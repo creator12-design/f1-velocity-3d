@@ -7,6 +7,8 @@ class Test(unittest.TestCase):
         with app.app_context():
             c=app.test_client()
             self.assertEqual(c.post('/api/results',json={}).status_code,400)
+            self.assertEqual(c.put('/api/settings',json={'color':{}}).status_code,400)
+            self.assertEqual(c.post('/api/results',json=dict(track=tracks[0],mode='Time Trial',rank=1.5,laps=1,total=90,best=90)).status_code,400)
             c.put('/api/settings',json={'color':'red'})
             for track in tracks:
                 r=c.post('/api/results',json=dict(track=track,mode='Championship',rank=2,laps=2,total=92,best=44))

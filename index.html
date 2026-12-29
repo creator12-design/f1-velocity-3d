@@ -1,42 +1,83 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>F1 Velocity 3D</title><link rel="stylesheet" href="/style.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#10121b"><link rel="manifest" href="./game.webmanifest"><link rel="icon" href="./velocity-192.png"><link rel="apple-touch-icon" href="./velocity-192.png"><title>F1 Velocity 3D | Free browser racing game</title>
+<meta name="description" content="Drive 11 open-wheel cars across three circuits. Race ten AI rivals, chase a lap record or enter a championship with keyboard or touch controls.">
+<link rel="canonical" href="https://creator12-design.github.io/f1-velocity-3d/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="F1 Velocity 3D | Race the grid">
+<meta property="og:url" content="https://creator12-design.github.io/f1-velocity-3d/">
+<meta property="og:description" content="Three circuits, 11 cars and a full grid. Play in your browser on desktop or mobile.">
+<meta property="og:image" content="https://creator12-design.github.io/f1-velocity-3d/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A race on Alpine Ring in F1 Velocity 3D">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"F1 Velocity 3D","url":"https://creator12-design.github.io/f1-velocity-3d/","image":"https://creator12-design.github.io/f1-velocity-3d/social.jpg","genre":"Racing","gamePlatform":"Web browser","isAccessibleForFree":true,"softwareVersion":"2.0.0","author":{"@type":"Person","name":"creator12-design"}}
+</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/style.css"></head>
 <body>
+<div id="boot" role="status"><img src="./velocity-192.png" width="82" height="82" alt=""><strong>VELOCITY <span>3D</span></strong><progress id="loading" max="4" value="0"></progress><p id="loadMessage">Starting renderer</p><button hidden id="retry" >Retry</button></div>
+<pre id="metrics" hidden></pre>
 <main id="menu">
-<header><strong>F1<span> VELOCITY</span> 3D</strong><a href="./preview.html" id="preview">Mobile Preview</a></header>
+<header><strong><img src="./velocity-192.png" width="40" height="40" alt="">F1<span> VELOCITY</span> 3D</strong><a href="./preview.html" id="preview">Mobile Preview</a></header>
 <section>
 <div id="steps" class="eyebrow">/// &nbsp; RACE WEEKEND</div>
 <h1 id="title">Loading grid</h1>
 <div id="choices"></div>
 <form id="setup" hidden>
 <label>Session<select id="mode"><option>Quick Race</option><option>Time Trial</option><option>Championship</option><option>Practice</option></select></label>
-<label>Difficulty<select id="level"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option><option value="3">Professional</option></select></label>
+<label>Difficulty<select id="level"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option><option value="3">Expert</option></select></label>
 <label>Circuit<select id="track"></select></label>
 <label>Laps<select id="laps"><option>1</option><option selected>3</option><option>5</option></select></label>
 <label>Constructor<select id="team"><option value="#ed172e">Vortex Racing</option><option value="#00dcc4">Apex Works</option><option value="#ffac11">Solar GP</option></select></label>
-<label>Weather<select id="weather"><option>Clear</option><option>Storm</option></select></label>
+<label>Weather<select id="weather"><option>Clear</option><option>Storm</option><option>Dynamic</option></select></label>
 <label>Lighting<select id="light"><option>Twilight</option><option>Day</option><option>Night</option><option>Cycle</option></select></label>
 </form>
 <p id="progress"></p>
 <button id="back" hidden>← Back</button>
 <button id="start" disabled>Loading circuit…</button>
-<nav><button id="settings">Settings</button><button id="records">Leaderboard</button><button id="help">Controls</button></nav>
-</section></main>
+<nav><button id="settings">Settings</button><button id="records">Leaderboard</button><button id="help">Controls</button></nav><div class="utilities"><button id="share">Share game</button><small id="shared" role="status"></small><button id="install" hidden>Install game</button><button id="full" hidden>Fullscreen</button><small id="offline"></small></div>
+<p id="rotateTip">For more room to steer, turn your phone sideways.</p>
+<details id="guide">
+<summary>Game guide &amp; privacy &nbsp; / &nbsp; v2.0.0</summary>
+<h3>About the game</h3>
+<p>Pick one of 11 open-wheel cars and take on ten rivals across three circuits. Learn the bends in Practice, set a solo Time Trial record or race a three-round Championship.</p>
+<h3>How to play</h3>
+<p>Choose a session, car and conditions. Start after the lights go out. Brake before each turn and use boost on the exit.</p>
+<p>Use WASD or arrows to drive, Space for boost, E for DRS and Esc to pause. On a phone, hold GAS with your right thumb and steer with your left. Rotate to landscape for more room. Open Controls for pit and gear instructions.</p>
+<h3>Privacy</h3>
+<p>The public build saves preferences, lap results and progress in this browser and caches game files for offline play. Clear site data to remove them. Tilt readings stay on your device. No accounts, ad SDKs or game analytics. GitHub Pages may log requests including IP addresses. Sharing opens your device share sheet or copies a link.</p>
+<h3>Credits</h3>
+<p>Independent game by creator12-design. No official affiliation with Formula 1. Built with <a href="./THIRD-PARTY.txt">Three.js and Cannon-es</a> and project assets.</p>
+<a href="https://github.com/creator12-design/f1-velocity-3d/issues/new" target="_blank" rel="noopener noreferrer">Report a bug &#8599;</a>
+</details></section></main>
 <aside id="studio" hidden><div id="drag"></div><div id="specs"></div>
 <button id="leave">← Back</button><label id="paint">Body colour<input type="color" id="color" value="#ed172e"></label>
 <div id="selector"><button id="prev" aria-label="Previous car">&larr;</button><button id="choose">Select car</button><button id="next" aria-label="Next car">&rarr;</button></div></aside>
 <dialog id="panel"><h2 id="heading"></h2><article id="content"></article>
 <form id="options" hidden>
-<label>Quality<select id="quality"><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
-<label>Resolution<select id="scale"><option value=".6">60%</option><option value=".8" selected>80%</option><option value="1">100%</option><option value="1.25">125%</option></select></label>
+<label>Quality<select id="quality"><option value="-1">Ultra Low</option><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+<label>Resolution<select id="scale"><option value=".55">55%</option><option value=".7">70%</option><option value=".6">60%</option><option value=".8" selected>80%</option><option value="1">100%</option><option value="1.25">125%</option></select></label>
 <label>Steering<input type="range" min=".5" max="1.5" step=".05" value="1" id="sensitivity"></label>
 <label>Engine<input type="range" id="engineVol" value="75"></label>
+<label>Opponents<input type="range" id="opponentVol" value="65"></label>
+<label>Commentary<input type="range" id="commentaryVol" value="85"></label>
+<label>Weather sounds<input type="range" id="weatherVol" value="70"></label>
 <label>Crowd<input type="range" id="crowdVol" value="85"></label>
 <label>Music<input type="range" id="musicVol" value="65"></label>
 <label>Master<input type="range" id="volume" value="35"></label>
+<label>Auto throttle<input type="checkbox" id="autoGas"></label>
+<label>Tilt steering<input type="checkbox" id="tilt"></label><small id="tiltNote">Hold the phone level when starting. Steering buttons always override tilt.</small>
+<label>Performance panel<input type="checkbox" id="dashboard"></label>
 <label>Manual gears<input type="checkbox" id="manual"></label>
 <label>Particles<input type="checkbox" id="particles" checked></label>
+<label>Particle detail<select id="particleDetail"><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+<label>Race music<input type="checkbox" id="background"></label>
+<label>Motion blur (High+)<input type="checkbox" id="motion" checked></label>
+<label>Camera shake<input type="checkbox" id="shake" checked></label>
 <label>Adaptive quality<input type="checkbox" id="adaptive" checked></label></form>
 <button id="close">Back</button></dialog>
-<div id="hud" hidden><div id="timing"></div><div id="tower"></div><canvas id="map" width="220" height="180"></canvas><div id="dash"></div><div id="lights"></div></div>
+<button id="endReplay" hidden>End replay</button>
+<div id="hud" hidden><div id="timing"></div><div id="tower"></div><canvas id="map" width="220" height="180"></canvas><div id="dash"></div><div id="steward" hidden></div><div id="lights"></div></div>
 <div id="touch" hidden aria-label="Driving controls">
  <div class="race-tools"><button data-action="Escape" aria-label="Pause">Ⅱ</button><button data-action="KeyC">CAM</button><button data-action="KeyP" aria-pressed="false">PIT</button></div>
  <div class="drive left"><button data-hold="KeyA" aria-label="Steer left">◀</button><button data-hold="KeyD" aria-label="Steer right">▶</button></div>

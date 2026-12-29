@@ -1,10 +1,11 @@
 from playwright.sync_api import sync_playwright
+from browser_checks import wait_until
 import os
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='msedge',headless=True,args=['--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport={'width':960,'height':600})
     errors=[]
-    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('pageerror',lambda e:(print(e,flush=True),errors.append(str(e))))
     page.on('console',lambda e:errors.append(e.text) if e.type=='error' else None)
     page.add_init_script("""window.checks={frames:0,fanClock:new Set(),sound:false}
     const gl=WebGL2RenderingContext.prototype,draw=gl.drawElementsInstanced
@@ -61,13 +62,13 @@ with sync_playwright() as pw:
     assert 'Harbour Sprint' in page.inner_text('#choices')
     page.click('#start')
     page.keyboard.down('w')
-    page.wait_for_function("parseInt(document.querySelector('#dash b')?.innerText)>10",timeout=60000)
+    wait_until(page,"parseInt(document.querySelector('#dash b')?.innerText)>10",timeout=60000)
     page.keyboard.up('w')
     page.screenshot(path='game.png')
     assert page.evaluate("document.querySelector('#tower').getBoundingClientRect().top >= document.querySelector('#timing').getBoundingClientRect().bottom")
     assert '/ 11' in page.inner_text('#timing')
-    page.wait_for_function('checks.sound && checks.pan && checks.pan.positionX.value!==0 && checks.fanClock.size>2')
-    for camera in ['Cockpit','Nose','Rear','Orbit','Broadcast','Side','Stadium','Director','Chase']:
+    wait_until(page,'checks.sound && checks.pan && checks.pan.positionX.value!==0 && checks.fanClock.size>2')
+    for camera in ['Cockpit','Nose','Rear','Orbit','Broadcast','Side','Stadium','Director','Halo','Chase']:
         page.keyboard.press('c')
         page.wait_for_selector('#timing:has-text("'+camera+'")')
     page.keyboard.press('p')

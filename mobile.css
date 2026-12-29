@@ -65,3 +65,12 @@
 #preview{color:white;text-decoration:none;font-weight:bold;background:#c61431;border-radius:6px;padding:11px 15px;text-align:center}
 #preview:hover{background:#ed193b}
 @media(orientation:landscape) and (min-width:561px){.mobile #dash{top:calc(98px + env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));right:auto;bottom:auto;transform:none;text-align:left}} @media(orientation:landscape) and (max-height:340px) and (min-width:561px){.mobile #dash{line-height:1.1;padding:3px 6px}.mobile #dash i{margin:2px 0}}
+
+body.driving,body.driving canvas,body.driving #hud{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.driving{overflow:hidden}
+#rotateTip{display:none}
+@media(orientation:portrait){.mobile #rotateTip{display:block;font-size:13px;color:#bcc6dd}}
+.mobile #menu{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:max(15px,env(safe-area-inset-bottom))}
+#touch .drive button{min-width:52px;min-height:52px}
+.mobile #map{top:max(6px,env(safe-area-inset-top))}
+@media(max-width:370px){.mobile #touch .race-tools{top:calc(193px + env(safe-area-inset-top))}}

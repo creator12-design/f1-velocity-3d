@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mobile Preview — F1 Velocity 3D</title>
+<meta name="robots" content="noindex"><title>Mobile Preview — F1 Velocity 3D</title>
 <style>
 body{margin:0;background:#101118;color:white;font:15px Arial,sans-serif;display:grid;justify-items:center;align-content:center;gap:16px;min-height:100dvh}
 nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -12,8 +12,8 @@ button:hover,a:hover,#drive{background:#db1938}
 iframe{display:block;border:none;transform-origin:0 0}
 p{margin:0;text-align:center;color:#d0d3df}
 </style>
-<nav><button id="drive">Drive now</button><button id="rotate">Rotate phone</button><button id="setup">Race setup</button><a href="./">Exit preview</a></nav>
-<div id="phone"><iframe title="Mobile racing game" src="./?mobile=1#drive"></iframe></div>
+<nav><button id="drive">Drive now</button><button id="rotate">Rotate phone</button><button id="setup">Race setup</button><a href="./index.html">Exit preview</a></nav>
+<div id="phone"><iframe title="Mobile racing game" src="./index.html?mobile=1#drive"></iframe></div>
 <p>Hold GAS with the mouse. Steer with A / D or the arrow keys.</p>
 <script>
 const frame=document.querySelector('iframe'),phone=document.querySelector('#phone')
@@ -30,8 +30,8 @@ function resize(){
 }
 document.querySelector('#rotate').onmousedown=e=>e.preventDefault()
 document.querySelector('#rotate').onclick=()=>{portrait=!portrait;resize()}
-document.querySelector('#drive').onclick=()=>frame.contentWindow.location.replace('./?mobile=1&run='+Date.now()+'#drive')
-document.querySelector('#setup').onclick=()=>frame.contentWindow.location.replace('./?mobile=1&setup='+Date.now())
+document.querySelector('#drive').onclick=()=>frame.contentWindow.location.replace('./index.html?mobile=1&run='+Date.now()+'#drive')
+document.querySelector('#setup').onclick=()=>frame.contentWindow.location.replace('./index.html?mobile=1&setup='+Date.now())
 frame.onload=()=>frame.focus()
 window.onresize=resize
 resize()

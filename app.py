@@ -40,7 +40,7 @@ def state():
 @app.put('/api/settings')
 def settings():
     data=request.get_json()
-    if not isinstance(data,dict): return {},400
+    if not isinstance(data,dict) or any(type(v) not in (str,int,float,bool) or (type(v) is float and not math.isfinite(v)) for v in data.values()): return {},400
     with db() as con:
         con.execute('REPLACE INTO prefs VALUES(1,?)',(json.dumps(data),))
     return {},200
@@ -50,8 +50,9 @@ def result():
     r=request.get_json()
     if not isinstance(r,dict) or r.get('track') not in tracks or r.get('mode') not in ['Quick Race','Time Trial','Championship']:
         return {},400
-    if not all(type(r.get(k)) in (float,int) and math.isfinite(r[k]) and 0<r[k]<1e7 for k in ['rank','best','total','laps']):
+    if not all(type(r.get(k)) in (float,int) and 0<r[k]<1e7 for k in ['rank','best','total','laps']):
         return {},400
+    if type(r['rank']) is not int or type(r['laps']) is not int: return {},400
     if r['rank'] not in range(1,12) or r['laps'] not in range(1,6) or r['best']>r['total']: return {},400
     with db() as con:
         con.execute('BEGIN IMMEDIATE')

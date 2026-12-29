@@ -1,1 +1,16 @@
-{"name":"velocity-3d","private":true,"type":"module","scripts":{"build":"vite build","dev":"vite","test":"node --test"},"dependencies":{"three":"0.175.0","cannon-es":"0.20.0","vite":"^6.4.1"}}
+{
+  "name": "velocity-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "0.175.0",
+    "cannon-es": "0.20.0",
+    "vite": "^6.4.1"
+  },
+  "version": "2.0.0"
+}

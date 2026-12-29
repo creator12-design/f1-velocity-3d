@@ -1,5 +1,6 @@
 """Phone viewport and real multi-pointer input regression checks."""
 from playwright.sync_api import sync_playwright
+from browser_checks import wait_until
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='msedge',headless=True,args=['--enable-unsafe-swiftshader'])
@@ -26,10 +27,10 @@ with sync_playwright() as pw:
             points.append(dict(x=box['x']+box['width']/2,y=box['y']+box['height']/2,id=i))
         cdp.send('Input.dispatchTouchEvent',dict(type='touchStart' if codes else 'touchEnd',touchPoints=points))
     fingers('KeyW','KeyD')
-    p.wait_for_function("document.querySelectorAll('.held').length===2")
-    p.wait_for_function("parseInt(document.querySelector('#dash b').textContent)>15",timeout=90000)
+    wait_until(p,"document.querySelectorAll('.held').length===2")
+    wait_until(p,"parseInt(document.querySelector('#dash b').textContent)>15",timeout=90000)
     fingers()
-    p.wait_for_function("!document.querySelector('.held')")
+    wait_until(p,"!document.querySelector('.held')")
     for width,height in [(390,844),(844,390)]:
         p.set_viewport_size(dict(width=width,height=height))
         p.wait_for_timeout(400)
