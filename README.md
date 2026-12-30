@@ -1,5 +1,24 @@
 # F1 Velocity 3D
 
+Race 11 open-wheel cars on Alpine Ring, Harbour Sprint and Summit GP. Challenge ten AI drivers, enter a championship, practise or race the clock. Version 2.0.0 adds dynamic weather, replay, touch controls and offline play.
+
+![Alpine Ring starting grid](public/social.jpg)
+
+Built by [creator12-design](https://github.com/creator12-design) using JavaScript, Three.js, Cannon-es, Web Audio and Vite. See the [changelog](CHANGELOG.md) and [release review](RELEASE.md).
+
+## Quick start
+
+With Node.js and npm installed, run `npm ci`, then `npm run build -- --mode pages --base ./ --outDir dist/optimized`. Serve that folder over HTTP or HTTPS. Python and Flask are optional for browser play.
+
+Use WASD or arrows to drive, Space to boost, E for DRS, P for the limiter and Q/X for manual down/up shifts. C changes the camera, V recovers the car, R restarts, F toggles fullscreen where available and Escape pauses. On mobile hold GAS and steer with the arrows. BRAKE overrides auto throttle. Use the pause button for recovery.
+
+## Contributions and permissions
+
+Submit a focused pull request with reproduction steps, affected devices and tests. Include evidence of rights for new assets. Run `node --test` and the relevant browser checks. Report bugs through [Issues](https://github.com/creator12-design/f1-velocity-3d/issues) without private data.
+
+No project-wide license has been selected. The third-party notices apply to the named libraries only. The owner could consider MIT for source and a separate asset license after confirming ownership.
+
+
 [Play online](https://creator12-design.github.io/f1-velocity-3d/) · [Mobile preview](https://creator12-design.github.io/f1-velocity-3d/preview.html)
 
 The online version saves settings, lap records and championship progress in this browser on this device. Clearing site data removes those records. The local Flask version uses SQLite. To reproduce the static build, run `npm.exe run build -- --mode pages --base ./ --outDir dist-pages`. The live site is published separately from the gh-pages branch.
@@ -24,23 +43,7 @@ Start race unlocks the Web Audio graph. Engine, opponent, crowd, weather, commen
 
 ## Publishing a static release
 
-These PowerShell commands use the existing gh-pages branch and a separate worktree. Choose an unused directory outside this checkout for the worktree. The build requires the installed Node dependencies. The public game requires no backend.
-
-```powershell
-$env:Path="$PWD\.venv\Scripts;$env:Path"
-npm.exe run build -- --configLoader runner --mode pages --base ./ --outDir dist/pages-test
-python environment_test.py
-python presentation_test.py
-git fetch origin gh-pages
-git worktree add --detach ../velocity-publish origin/gh-pages
-Copy-Item -Path dist/pages-test/* -Destination ../velocity-publish -Recurse -Force
-git -C ../velocity-publish add .
-git -C ../velocity-publish diff --cached --stat
-git -C ../velocity-publish commit -m "Update racing presentation and audio"
-git -C ../velocity-publish push origin HEAD:gh-pages
-```
-
-The existing .nojekyll stays in the publishing worktree. Publish only the static files at the branch root. Check the start menu and launch a race at https://creator12-design.github.io/f1-velocity-3d/ after deployment. Commit source changes separately on main.
+Follow [the approval, deployment and rollback checklist](RELEASE.md). Use the ZIP built by `python package_pages.py` from dist/optimized. The optional texture tools have their own requirements-assets.txt. Existing assets are already included. See the Pillow advisory in the release review before regenerating them.
 
 ## Assets
 
@@ -84,9 +87,6 @@ python -m venv .venv
 $env:Path = "$PWD\.venv\Scripts;$env:Path"
 python -m pip install -r requirements.txt nodejs-wheel==24.19.0 playwright
 npm.exe ci
-python generate.py
-python model.py
-python stadium.py
 npm.exe run build
 python app.py
 ```
